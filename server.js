@@ -68,6 +68,17 @@ app.post('/notify', (req, res) => {
     res.json({ success: true, sentTo: sentCount });
 });
 
+// Compatibility endpoint for alosaurus-go HTTPPublisher (POST /internal/events)
+app.post('/internal/events', (req, res) => {
+    const { event, data } = req.body || {};
+    if (!event) {
+        return res.status(400).json({ success: false, message: 'Field event wajib diisi' });
+    }
+    const sentCount = broadcast({ event, data: data || {} });
+    console.log(`[INTERNAL] Broadcasted "${event}" to ${sentCount} clients`);
+    res.json({ success: true, sentTo: sentCount });
+});
+
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
     console.log(`ALOSAURUS WebSocket server running on ws://localhost:${PORT}`);
