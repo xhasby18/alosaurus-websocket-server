@@ -5,9 +5,17 @@ const http = require('http');
 const app = express();
 const server = http.createServer(app);
 
-const wss = new WebSocket.Server({
-    server,
-    path: '/'
+const wss = new WebSocket.Server({ noServer: true });
+
+server.on('upgrade', (request, socket, head) => {
+    const pathname = (request.url || '/').split('?')[0];
+    if (pathname === '/' || pathname === '/ws') {
+        wss.handleUpgrade(request, socket, head, (ws) => {
+            wss.emit('connection', ws, request);
+        });
+    } else {
+        socket.destroy();
+    }
 });
 
 const clients = new Set();
@@ -79,8 +87,8 @@ app.post('/internal/events', (req, res) => {
     res.json({ success: true, sentTo: sentCount });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 server.listen(PORT, () => {
-    console.log(`ALOSAURUS WebSocket server running on ws://localhost:${PORT}`);
-    console.log(`HTTP notify endpoint: http://localhost:${PORT}/notify`);
+    console.log(`ALOSAURUS WebSocket server running on ws://localhost:${PORT}/ws`);
+    console.log(`HTTP internal endpoint: http://localhost:${PORT}/internal/events`);
 });
